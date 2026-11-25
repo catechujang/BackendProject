@@ -8,12 +8,12 @@ Java 17 · Spring Boot 3.3 · Spring Security(JWT) · Spring Data JPA · MySQL 8
 # 1) MySQL 실행 (Docker 필요)
 docker compose up -d
 
-# 2) Gradle Wrapper 생성 (최초 1회 - gradle 이 설치되어 있거나 IntelliJ 사용 시 생략 가능)
-gradle wrapper --gradle-version 8.10.2
-
-# 3) 서버 실행 (local 프로필)
-./gradlew bootRun
+# 2) 서버 실행 (local 프로필) - Gradle Wrapper 포함, JDK 17 이 없으면 자동으로 내려받음
+./gradlew bootRun          # Windows: gradlew.bat bootRun
 ```
+
+- 비밀 값(JWT_SECRET, AI_API_KEY)은 `.env.example` 을 복사해 프로젝트 루트에 `.env` 로 만들면 자동으로 읽습니다. (`.env` 는 git 에 올리지 않음)
+- 배포(prod): DB 에 `src/main/resources/db/schema.sql` 을 최초 1회 실행한 뒤 `SPRING_PROFILES_ACTIVE=prod` 로 실행 (prod 는 `ddl-auto: validate` 라 테이블을 만들지 않음)
 
 - IntelliJ: `File > Open` → 이 폴더 선택 → Gradle 프로젝트로 열기 → `PairingApplication` 실행
 - Lombok 사용 시 `Settings > Build > Compiler > Annotation Processors > Enable` 체크
@@ -64,7 +64,20 @@ com.pairing
 
 **인증**: 로그인 응답의 `accessToken` 을 `Authorization: Bearer {token}` 헤더로 전송 (유효기간 1시간)
 
-**CORS**: `http://localhost:5173` (Vite 기본 포트) 허용. 바꾸려면 `application.yml` 의 `cors.allowed-origins`
+| 상황 | HTTP | code | 프론트 처리 |
+|---|---|---|---|
+| 토큰 없이 회원 전용 API 호출 | 401 | `C002` | 로그인 페이지로 이동 |
+| 토큰 만료·위조 | 401 | `U006` | 저장된 토큰 삭제 후 재로그인 |
+| 정지된 회원 (토큰이 남아 있어도 즉시 차단) | 403 | `U004` | 토큰 삭제, 정지 안내 |
+| 권한 부족 (일반 회원이 관리자 API) | 403 | `C003` | 안내 메시지 |
+| 잘못된 HTTP 메서드 / Content-Type | 405 / 415 | `C005` / `C006` | 개발 중 확인용 |
+| 중복 요청 (DB 유니크 제약) | 409 | `C007` | 안내 메시지 |
+
+- 권한(role)·정지 여부는 토큰이 아니라 **매 요청마다 DB 값**으로 확인합니다 → 관리자가 권한 변경·정지하면 즉시 반영
+
+**CORS**: `http://localhost:5173` (Vite), `http://localhost:3000` (CRA) 허용. 바꾸려면 `application.yml` 의 `cors.allowed-origins` (쉼표로 구분)
+
+**비회원 공개 API 추가 시**: `SecurityConfig` 에 `permitAll` 을 추가해야 합니다. 등록되지 않은 URL 은 기본적으로 로그인이 필요합니다.
 
 ## 4. API 설계안 (권한은 SecurityConfig 에 반영됨)
 
@@ -77,6 +90,7 @@ com.pairing
 | AI 페어링 검색 | GET | `/api/pairings/search?drink=소주` 또는 `?food=삼겹살` | 전체 |
 | 인기 조합 랭킹 | GET | `/api/pairings/ranking?size=10` | 전체 |
 | 조합 좋아요 / 취소 | POST / DELETE | `/api/pairings/{id}/likes` | 회원 |
+| 메인 (인기 조합 + 개념글 미리보기) | GET | `/api/main` | 전체 |
 | 게시 글 목록 (전체·개념글·검색) | GET | `/api/posts?best=true&type=title&keyword=..&page=0` | 전체 |
 | 게시 글 상세 | GET | `/api/posts/{id}` | 전체 |
 | 게시 글 작성 / 수정 / 삭제 | POST / PUT / DELETE | `/api/posts`, `/api/posts/{id}` | 전체 (비회원은 비밀번호) |
@@ -95,6 +109,11 @@ com.pairing
   → 중복 좋아요·중복 추천, 같은 조합 중복 저장을 DB 차원에서도 막습니다.
 - 인덱스: `post(is_best, post_id)` 개념글 목록, `comment(post_id)`
 - 개념글 기준: `Post.BEST_THRESHOLD = 10` (추천 수 10 이상이면 자동 등록, 팀에서 조정)
+- 카운트(조회수·추천·비추천·좋아요)는 동시 요청에도 값이 유실되지 않도록 DB 에서 직접 +1 하는 쿼리 제공
+  → `PostRepository.increaseViewCount / increaseUpCount / increaseDownCount / markBestIfReached`, `PairingRepository.increaseLikeCount`
+- 보유 재료 검색은 `CocktailRepository.findMakeable(ids)` 사용 (재료를 안 골랐을 때 SQL 오류 방지)
+- `updated_at` 은 글을 수정했을 때만 채워집니다 (처음 작성 시 null → "수정됨" 표시에 활용)
+- 서버 시간대는 `Asia/Seoul` 로 고정 (배포 서버가 UTC 여도 시간이 9시간 어긋나지 않음)
 
 ## 6. 다음 할 일 (추천 순서)
 

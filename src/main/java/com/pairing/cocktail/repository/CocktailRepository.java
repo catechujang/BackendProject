@@ -38,5 +38,16 @@ public interface CocktailRepository extends JpaRepository<Cocktail, Long> {
             """)
     List<Cocktail> findMakeableWith(@Param("ingredientIds") Collection<Long> ingredientIds);
 
+    /**
+     * 서비스에서는 이 메서드를 사용하세요.
+     * 재료를 하나도 고르지 않으면 SQL 이 "not in ()" 이 되어 오류가 나므로 빈 목록을 바로 반환합니다.
+     */
+    default List<Cocktail> findMakeable(Collection<Long> ingredientIds) {
+        if (ingredientIds == null || ingredientIds.isEmpty()) {
+            return List.of();
+        }
+        return findMakeableWith(ingredientIds);
+    }
+
     boolean existsByExternalId(String externalId);
 }

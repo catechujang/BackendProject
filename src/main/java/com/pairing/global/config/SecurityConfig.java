@@ -3,6 +3,7 @@ package com.pairing.global.config;
 import com.pairing.global.security.JwtAuthenticationFilter;
 import com.pairing.global.security.SecurityErrorHandlers;
 import lombok.RequiredArgsConstructor;
+import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -51,8 +52,9 @@ public class SecurityConfig {
                         .authenticationEntryPoint(securityErrorHandlers.entryPoint())
                         .accessDeniedHandler(securityErrorHandlers.accessDeniedHandler()))
                 .authorizeHttpRequests(auth -> auth
-                        // 문서 / 프리플라이트
+                        // 문서 / 프리플라이트 / 스프링 기본 에러 경로
                         .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
+                        .requestMatchers("/error").permitAll()
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
 
                         // 관리자
@@ -69,14 +71,28 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.DELETE, "/api/comments/**").authenticated()
 
                         // 비회원도 가능
+                        .requestMatchers(HttpMethod.GET, "/api/main").permitAll()          // 메인 (인기 조합 + 개념글 미리보기)
                         .requestMatchers(HttpMethod.GET, "/api/pairings/**").permitAll()
                         .requestMatchers("/api/posts/**").permitAll()   // 비회원 글쓰기 포함 (작성자 확인은 서비스에서)
                         .requestMatchers(HttpMethod.GET, "/api/cocktails/**", "/api/ingredients/**").permitAll()
 
+                        // 위에 없는 URL 은 기본적으로 로그인 필요.
+                        // 비회원용 API 를 새로 만들면 여기에 permitAll 을 추가하세요.
                         .anyRequest().authenticated())
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
+    }
+
+    /**
+     * JwtAuthenticationFilter 는 @Component 라서 스프링 부트가 서블릿 필터로도 자동 등록합니다.
+     * Security 필터 체인 안에서만 동작하도록 자동 등록을 끕니다 (중복 실행·순서 꼬임 방지).
+     */
+    @Bean
+    public FilterRegistrationBean<JwtAuthenticationFilter> jwtFilterRegistration(JwtAuthenticationFilter filter) {
+        FilterRegistrationBean<JwtAuthenticationFilter> registration = new FilterRegistrationBean<>(filter);
+        registration.setEnabled(false);
+        return registration;
     }
 
     @Bean

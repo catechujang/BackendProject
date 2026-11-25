@@ -20,9 +20,17 @@ public class SecurityErrorHandlers {
 
     private final ObjectMapper objectMapper;
 
-    /** 로그인이 필요한데 토큰이 없거나 잘못됨 → 401 */
+    /**
+     * 로그인이 필요한데 인증이 안 됨 → 401 (정지 회원은 403)
+     *  - 토큰 없음        : C002 (로그인 필요)
+     *  - 만료·위조 토큰   : U006 (프론트는 이 코드를 받으면 토큰을 지우고 재로그인 유도)
+     *  - 정지된 회원      : U004
+     */
     public AuthenticationEntryPoint entryPoint() {
-        return (request, response, e) -> write(response, ErrorCode.UNAUTHORIZED);
+        return (request, response, e) -> {
+            Object code = request.getAttribute(JwtAuthenticationFilter.AUTH_ERROR_ATTRIBUTE);
+            write(response, code instanceof ErrorCode errorCode ? errorCode : ErrorCode.UNAUTHORIZED);
+        };
     }
 
     /** 로그인은 했지만 권한 부족 (예: 일반 회원이 /api/admin 접근) → 403 */

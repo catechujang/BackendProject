@@ -8,12 +8,14 @@ spring:
 
   jpa:
     hibernate:
-      ddl-auto: validate      # 운영에서는 테이블을 자동으로 바꾸지 않음
+      ddl-auto: validate      # 운영에서는 테이블을 자동으로 바꾸지 않음 → 최초 1회 db/schema.sql 로 테이블 생성
     show-sql: false
 
 springdoc:
   swagger-ui:
     enabled: false
+  api-docs:
+    enabled: false            # API 명세(JSON)도 외부에 노출하지 않음
 
 logging:
   level:

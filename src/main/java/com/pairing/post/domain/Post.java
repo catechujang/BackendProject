@@ -111,6 +111,8 @@ public class Post extends BaseCreatedEntity {
         this.foodName = foodName;
     }
 
+    // 아래 increaseView / voteUp / voteDown 은 엔티티 값을 바꾸는 방식이라 동시 요청 시 카운트가 유실될 수 있습니다.
+    // 서비스에서는 PostRepository 의 increaseViewCount / increaseUpCount / markBestIfReached 사용을 권장합니다.
     public void increaseView() {
         this.viewCount++;
     }

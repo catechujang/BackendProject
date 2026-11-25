@@ -3,6 +3,9 @@ spring:
     name: pairing-backend
   profiles:
     active: local
+  config:
+    # 프로젝트 루트의 .env 파일이 있으면 읽어서 ${JWT_SECRET}, ${AI_API_KEY} 등에 사용 (없으면 무시)
+    import: optional:file:.env[.properties]
 
   jpa:
     open-in-view: false
@@ -15,7 +18,8 @@ jwt:
   access-token-validity-seconds: 3600   # 1시간
 
 cors:
-  allowed-origins: http://localhost:5173   # React(Vite) 개발 서버
+  # React 개발 서버 - Vite(5173) / Create React App(3000). 배포 시 프론트 도메인 추가
+  allowed-origins: http://localhost:5173,http://localhost:3000
 
 ai:
   provider: ${AI_PROVIDER:claude}        # claude | openai
