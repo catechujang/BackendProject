@@ -46,7 +46,7 @@ com.pairing
 ├── drink / food    술, 안주 엔티티
 ├── pairing         조합, 좋아요, 랭킹
 ├── ai              AI 추천 클라이언트 인터페이스
-├── post / comment  게시판, 추천·비추천, 댓글
+├── post / comment  게시판, 추천·비추천, 댓글   ✅ 게시 글 CRUD·검색
 ├── cocktail        칵테일, 재료, 칵테일-재료
 └── admin           (예정) 관리자 기능
 ```
@@ -59,6 +59,11 @@ com.pairing
 ```json
 { "success": true,  "data": { ... }, "error": null }
 { "success": false, "data": null,    "error": { "code": "U003", "message": "아이디 또는 비밀번호가 일치하지 않습니다." } }
+```
+
+**목록 응답 (페이징 공통)**: `data` 가 아래 형태 (`page` 는 0부터)
+```json
+{ "content": [ ... ], "page": 0, "size": 20, "totalElements": 35, "totalPages": 2, "last": false }
 ```
 에러 코드 전체 목록 → `global/exception/ErrorCode.java`
 
@@ -86,14 +91,16 @@ com.pairing
 | 회원가입 / 로그인 | POST | `/api/auth/signup`, `/api/auth/login` | 전체 ✅ |
 | 아이디·닉네임 중복 확인 | GET | `/api/auth/check-login-id`, `/check-nickname` | 전체 ✅ |
 | 내 정보 | GET | `/api/users/me` | 회원 ✅ |
-| 내가 쓴 글 / 좋아요한 조합 | GET | `/api/users/me/posts`, `/api/users/me/likes` | 회원 |
+| 내가 쓴 글 | GET | `/api/users/me/posts?page=0&size=20` | 회원 ✅ |
+| 좋아요한 조합 | GET | `/api/users/me/likes` | 회원 |
 | AI 페어링 검색 | GET | `/api/pairings/search?drink=소주` 또는 `?food=삼겹살` | 전체 |
 | 인기 조합 랭킹 | GET | `/api/pairings/ranking?size=10` | 전체 |
 | 조합 좋아요 / 취소 | POST / DELETE | `/api/pairings/{id}/likes` | 회원 |
 | 메인 (인기 조합 + 개념글 미리보기) | GET | `/api/main` | 전체 |
-| 게시 글 목록 (전체·개념글·검색) | GET | `/api/posts?best=true&type=title&keyword=..&page=0` | 전체 |
-| 게시 글 상세 | GET | `/api/posts/{id}` | 전체 |
-| 게시 글 작성 / 수정 / 삭제 | POST / PUT / DELETE | `/api/posts`, `/api/posts/{id}` | 전체 (비회원은 비밀번호) |
+| 게시 글 목록 (전체·개념글·검색) | GET | `/api/posts?best=true&type=title&keyword=..&page=0&size=20` | 전체 ✅ |
+| 게시 글 상세 (조회수 +1) | GET | `/api/posts/{id}` | 전체 ✅ |
+| 게시 글 작성 / 수정 / 삭제 | POST / PUT / DELETE | `/api/posts`, `/api/posts/{id}` | 전체 (비회원은 비밀번호, 관리자는 모든 글 삭제) ✅ |
+| 비회원 글 비밀번호 확인 | POST | `/api/posts/{id}/verify-password` | 전체 ✅ |
 | 댓글 목록 / 작성 | GET / POST | `/api/posts/{id}/comments` | 목록 전체, 작성 회원 |
 | 댓글 삭제 | DELETE | `/api/comments/{id}` | 회원 |
 | 추천 / 비추천 | POST | `/api/posts/{id}/votes` (`{"type":"UP"}`) | 회원 |
@@ -115,14 +122,27 @@ com.pairing
 - `updated_at` 은 글을 수정했을 때만 채워집니다 (처음 작성 시 null → "수정됨" 표시에 활용)
 - 서버 시간대는 `Asia/Seoul` 로 고정 (배포 서버가 UTC 여도 시간이 9시간 어긋나지 않음)
 
-## 6. 다음 할 일 (추천 순서)
+## 6. 작업 로드맵
 
-1. [ ] 실행 확인: 회원가입 → 로그인 → `/api/users/me`
-2. [ ] **게시판**: PostService (회원/비회원 작성·수정·삭제, 비회원 비밀번호 BCrypt 확인, 조회수, 검색)
-3. [ ] 댓글, 추천·비추천 (중복 방지, 개념글 자동 등록)
-4. [ ] **AI 페어링**: `AiPairingClient` 구현체 (Claude 또는 OpenAI) → PairingService (DB 먼저 조회, 없으면 AI 호출 후 저장)
-5. [ ] 좋아요, 인기 랭킹
-6. [ ] 칵테일: TheCocktailDB 초기 적재, 목록·상세·재료 검색, AI 안주 추천
-7. [ ] 마이 페이지 (내가 쓴 글, 좋아요한 조합)
-8. [ ] 관리자: 회원 권한 변경·정지, 게시 글·댓글 삭제, 개념글 해제, 칵테일·재료 CRUD
-9. [ ] 서비스 테스트, 배포
+각 단계마다 **API 구현 → 통합 테스트(`src/test`) → README API 표 ✅ 표시** 순서로 진행합니다.
+
+| 단계 | 작업 | 상태 |
+|---|---|---|
+| 0 | 기반 세팅 (인증·권한·공통 응답/예외·엔티티·설정) | ✅ |
+| 1 | **게시판 - 게시 글**: 회원/비회원 작성·수정·삭제, 비회원 비밀번호 확인, 목록·개념글·검색, 상세(조회수), 마이 페이지 내가 쓴 글 | ✅ |
+| 2 | **게시판 - 댓글·추천**: 댓글 목록·작성·삭제, 추천·비추천(1인 1회), 개념글 자동 등록 | ⬜ |
+| 3 | **AI 페어링 - 결정 사항**: 캐시 적중 기준(`drink/food.ai_searched_at` 추가 여부), 이름 정규화 규칙, USER 조합 생성 방식, AI 제공사(Claude/OpenAI) | ⬜ |
+| 4 | **AI 페어링 - 구현**: `AiPairingClient` 구현체(프롬프트·JSON 파싱·타임아웃), PairingService(DB 먼저 → 없으면 AI → 저장), 검색 API, 비회원 호출 제한(rate limit) | ⬜ |
+| 5 | **좋아요·랭킹·메인**: 좋아요 등록/취소, 인기 조합 랭킹, 마이 페이지 좋아요한 조합, `/api/main` | ⬜ |
+| 6 | **칵테일**: TheCocktailDB 초기 적재, 목록·상세·재료 목록, 보유 재료로 찾기, AI 안주 추천(+ 결과 저장 테이블) | ⬜ |
+| 7 | **관리자**: 회원 목록·권한 변경·정지, 게시 글·댓글 삭제, 개념글 해제, 칵테일·재료 CRUD | ⬜ |
+| 8 | **마무리**: 프론트 연동 점검, 예외 케이스 보강, 배포(prod 프로필·schema.sql) | ⬜ |
+
+## 7. 테스트
+
+```bash
+./gradlew test      # MySQL 없이 H2 메모리 DB 로 실행 (src/test/resources/application-test.yml)
+```
+
+- API 통합 테스트는 `support/ApiTestSupport` 를 상속 → `mockMvc`, `createUser()`, `bearer(user)` 사용
+- 테스트 클래스·중첩 클래스 이름은 영문 (한글은 OS 에 따라 컴파일 오류) / 메서드 이름은 한글 가능

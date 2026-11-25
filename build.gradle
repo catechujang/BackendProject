@@ -52,9 +52,15 @@ dependencies {
     // 테스트
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
     testImplementation 'org.springframework.security:spring-security-test'
+    testRuntimeOnly 'com.h2database:h2'   // 테스트는 MySQL 없이 메모리 DB 로 실행
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
 tasks.named('test') {
     useJUnitPlatform()
+}
+
+// 한글 주석·문자열이 OS(Windows 등)에 상관없이 깨지지 않도록
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
 }

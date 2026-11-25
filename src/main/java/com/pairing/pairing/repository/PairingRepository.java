@@ -25,11 +25,11 @@ public interface PairingRepository extends JpaRepository<Pairing, Long> {
     @Query("select p from Pairing p join fetch p.drink join fetch p.food order by p.likeCount desc, p.id asc")
     List<Pairing> findRanking(Pageable pageable);
 
-    @Modifying(clearAutomatically = true)
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("update Pairing p set p.likeCount = p.likeCount + 1 where p.id = :id")
     void increaseLikeCount(@Param("id") Long id);
 
-    @Modifying(clearAutomatically = true)
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("update Pairing p set p.likeCount = p.likeCount - 1 where p.id = :id and p.likeCount > 0")
     void decreaseLikeCount(@Param("id") Long id);
 }

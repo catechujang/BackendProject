@@ -1,4 +1,8 @@
 # 배포 환경 - 값은 모두 환경 변수로 주입
+server:
+  # Nginx 등 리버스 프록시 뒤에서 X-Forwarded-For 를 읽어 실제 사용자 IP 사용 (게시 글 writer_ip)
+  forward-headers-strategy: native
+
 spring:
   datasource:
     url: ${DB_URL}
