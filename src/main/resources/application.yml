@@ -1,0 +1,30 @@
+spring:
+  application:
+    name: pairing-backend
+  profiles:
+    active: local
+
+  jpa:
+    open-in-view: false
+    properties:
+      hibernate:
+        default_batch_fetch_size: 100   # N+1 완화
+
+jwt:
+  secret: ${JWT_SECRET:local-dev-secret-key-please-change-0123456789}
+  access-token-validity-seconds: 3600   # 1시간
+
+cors:
+  allowed-origins: http://localhost:5173   # React(Vite) 개발 서버
+
+ai:
+  provider: ${AI_PROVIDER:claude}        # claude | openai
+  api-key: ${AI_API_KEY:}
+
+cocktail-db:
+  base-url: https://www.thecocktaildb.com/api/json/v1/1
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    tags-sorter: alpha

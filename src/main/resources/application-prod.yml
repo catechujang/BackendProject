@@ -1,0 +1,20 @@
+# 배포 환경 - 값은 모두 환경 변수로 주입
+spring:
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: validate      # 운영에서는 테이블을 자동으로 바꾸지 않음
+    show-sql: false
+
+springdoc:
+  swagger-ui:
+    enabled: false
+
+logging:
+  level:
+    com.pairing: info
