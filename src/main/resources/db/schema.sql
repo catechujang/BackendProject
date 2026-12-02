@@ -1,151 +1,162 @@
--- 운영(prod) DB 최초 1회 실행용 테이블 생성 스크립트
--- 로컬(local)은 ddl-auto: update 로 자동 생성되므로 실행할 필요 없음
--- 엔티티를 바꾸면 이 파일도 함께 수정하세요.
--- 실행: mysql -u {user} -p pairing_db < src/main/resources/db/schema.sql
+-- =====================================================================
+-- 술안주 페어링 DB (pairing_db) 테이블 생성 스크립트
+--
+--  - 팀 ERD SQL(컬럼·타입·NULL·DEFAULT·COMMENT) 기준 + 서버 동작에 필요한 제약 추가
+--      AUTO_INCREMENT : JPA @GeneratedValue(IDENTITY) 사용
+--      UNIQUE         : 아이디·닉네임 중복, 중복 좋아요·중복 추천, 같은 술-안주 조합 중복 저장 방지
+--      FOREIGN KEY    : 연관 데이터 무결성
+--  - 운영(prod): 최초 1회 실행  →  mysql -u {user} -p pairing_db < src/main/resources/db/schema.sql
+--  - 로컬(local): ddl-auto: update 로 엔티티 기준 자동 생성되므로 실행할 필요 없음
+--  - 엔티티(컬럼)를 바꾸면 이 파일도 함께 수정하세요.
+-- =====================================================================
 
 SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 0;
 
+-- ---------------------------------------------------------------------
+-- 회원
+-- ---------------------------------------------------------------------
+CREATE TABLE `users` (
+    `user_id`    BIGINT                    NOT NULL AUTO_INCREMENT COMMENT '회원 번호',
+    `login_id`   VARCHAR(30)               NOT NULL COMMENT '회원 아이디',
+    `password`   VARCHAR(100)              NOT NULL COMMENT '비밀번호(BCrypt)',
+    `nickname`   VARCHAR(30)               NOT NULL COMMENT '닉네임',
+    `email`      VARCHAR(100)              NULL     COMMENT '이메일',
+    `role`       ENUM('USER', 'ADMIN')     NOT NULL DEFAULT 'USER'   COMMENT '권한',
+    `status`     ENUM('ACTIVE', 'BANNED')  NOT NULL DEFAULT 'ACTIVE' COMMENT '상태',
+    `created_at` DATETIME                  NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '가입 시간',
+    CONSTRAINT `PK_USERS` PRIMARY KEY (`user_id`),
+    CONSTRAINT `uk_users_login_id` UNIQUE (`login_id`),
+    CONSTRAINT `uk_users_nickname` UNIQUE (`nickname`)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '회원';
 
-CREATE TABLE `cocktail` (
-  `cocktail_id` bigint NOT NULL AUTO_INCREMENT,
-  `abv` decimal(4,1) DEFAULT NULL,
-  `external_id` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `glass` varchar(50) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `image_url` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `instructions` text COLLATE utf8mb4_unicode_ci NOT NULL,
-  `name` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL,
-  PRIMARY KEY (`cocktail_id`),
-  UNIQUE KEY `UKbhhj5owhrsu8e34kx0tixd3uj` (`external_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE `cocktail_ingredient` (
-  `ci_id` bigint NOT NULL AUTO_INCREMENT,
-  `amount` varchar(50) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `cocktail_id` bigint NOT NULL,
-  `ingredient_id` bigint NOT NULL,
-  PRIMARY KEY (`ci_id`),
-  UNIQUE KEY `uk_cocktail_ingredient` (`cocktail_id`,`ingredient_id`),
-  KEY `FKjmwkmu750duaxxgvge2qj1dy1` (`ingredient_id`),
-  CONSTRAINT `FKdtpdp8nx2opyj5ylwk60f915v` FOREIGN KEY (`cocktail_id`) REFERENCES `cocktail` (`cocktail_id`),
-  CONSTRAINT `FKjmwkmu750duaxxgvge2qj1dy1` FOREIGN KEY (`ingredient_id`) REFERENCES `ingredient` (`ingredient_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE `comment` (
-  `comment_id` bigint NOT NULL AUTO_INCREMENT,
-  `created_at` datetime(6) NOT NULL,
-  `content` text COLLATE utf8mb4_unicode_ci NOT NULL,
-  `post_id` bigint NOT NULL,
-  `user_id` bigint NOT NULL,
-  PRIMARY KEY (`comment_id`),
-  KEY `idx_comment_post` (`post_id`),
-  KEY `FKqm52p1v3o13hy268he0wcngr5` (`user_id`),
-  CONSTRAINT `FKqm52p1v3o13hy268he0wcngr5` FOREIGN KEY (`user_id`) REFERENCES `users` (`user_id`),
-  CONSTRAINT `FKs1slvnkuemjsq2kj4h3vhx7i1` FOREIGN KEY (`post_id`) REFERENCES `post` (`post_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
+-- ---------------------------------------------------------------------
+-- 술 / 안주 / 조합
+-- ---------------------------------------------------------------------
 CREATE TABLE `drink` (
-  `drink_id` bigint NOT NULL AUTO_INCREMENT,
-  `created_at` datetime(6) NOT NULL,
-  `abv` decimal(4,1) DEFAULT NULL,
-  `category` varchar(30) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `name` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL,
-  PRIMARY KEY (`drink_id`),
-  UNIQUE KEY `UKgf07vui7f23acsy3j161804ej` (`name`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+    `drink_id`   BIGINT        NOT NULL AUTO_INCREMENT COMMENT '술 번호',
+    `name`       VARCHAR(50)   NOT NULL COMMENT '술 이름',
+    `category`   VARCHAR(30)   NULL     COMMENT '주종',
+    `abv`        DECIMAL(4, 1) NULL     COMMENT '도수',
+    `created_at` DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '등록 시간',
+    CONSTRAINT `PK_DRINK` PRIMARY KEY (`drink_id`),
+    CONSTRAINT `uk_drink_name` UNIQUE (`name`)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '술';
 
 CREATE TABLE `food` (
-  `food_id` bigint NOT NULL AUTO_INCREMENT,
-  `created_at` datetime(6) NOT NULL,
-  `category` varchar(30) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `name` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL,
-  PRIMARY KEY (`food_id`),
-  UNIQUE KEY `UKqkhr2yo38c1g9n5ss0jl7gxk6` (`name`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE `ingredient` (
-  `ingredient_id` bigint NOT NULL AUTO_INCREMENT,
-  `name` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `type` varchar(30) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  PRIMARY KEY (`ingredient_id`),
-  UNIQUE KEY `UKbcuaj97y3iu3t2vj26jg6hijj` (`name`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+    `food_id`    BIGINT       NOT NULL AUTO_INCREMENT COMMENT '음식 번호',
+    `name`       VARCHAR(50)  NOT NULL COMMENT '음식 이름',
+    `category`   VARCHAR(30)  NULL     COMMENT '분류',
+    `created_at` DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '등록 시간',
+    CONSTRAINT `PK_FOOD` PRIMARY KEY (`food_id`),
+    CONSTRAINT `uk_food_name` UNIQUE (`name`)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '안주';
 
 CREATE TABLE `pairing` (
-  `pairing_id` bigint NOT NULL AUTO_INCREMENT,
-  `created_at` datetime(6) NOT NULL,
-  `like_count` int NOT NULL,
-  `reason` text COLLATE utf8mb4_unicode_ci,
-  `source` enum('AI','USER') COLLATE utf8mb4_unicode_ci NOT NULL,
-  `drink_id` bigint NOT NULL,
-  `food_id` bigint NOT NULL,
-  PRIMARY KEY (`pairing_id`),
-  UNIQUE KEY `uk_pairing_drink_food` (`drink_id`,`food_id`),
-  KEY `FKhiuiepq197ws5yyb3k5tbm7gt` (`food_id`),
-  CONSTRAINT `FKcu1ifon9q6yx2bc37r99n0eaj` FOREIGN KEY (`drink_id`) REFERENCES `drink` (`drink_id`),
-  CONSTRAINT `FKhiuiepq197ws5yyb3k5tbm7gt` FOREIGN KEY (`food_id`) REFERENCES `food` (`food_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+    `pairing_id` BIGINT              NOT NULL AUTO_INCREMENT COMMENT '조합 번호',
+    `drink_id`   BIGINT              NOT NULL COMMENT '술 번호',
+    `food_id`    BIGINT              NOT NULL COMMENT '음식 번호',
+    `source`     ENUM('AI', 'USER')  NOT NULL DEFAULT 'AI' COMMENT '조합 출처',
+    `reason`     TEXT                NULL     COMMENT '추천 이유',
+    `like_count` INT                 NOT NULL DEFAULT 0    COMMENT '좋아요 수',
+    `created_at` DATETIME            NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '등록 시간',
+    CONSTRAINT `PK_PAIRING` PRIMARY KEY (`pairing_id`),
+    CONSTRAINT `uk_pairing_drink_food` UNIQUE (`drink_id`, `food_id`),
+    CONSTRAINT `fk_pairing_drink` FOREIGN KEY (`drink_id`) REFERENCES `drink` (`drink_id`),
+    CONSTRAINT `fk_pairing_food` FOREIGN KEY (`food_id`) REFERENCES `food` (`food_id`)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '술-안주 조합';
 
 CREATE TABLE `pairing_like` (
-  `like_id` bigint NOT NULL AUTO_INCREMENT,
-  `created_at` datetime(6) NOT NULL,
-  `pairing_id` bigint NOT NULL,
-  `user_id` bigint NOT NULL,
-  PRIMARY KEY (`like_id`),
-  UNIQUE KEY `uk_pairing_like_user` (`pairing_id`,`user_id`),
-  KEY `FKhoofvy93nvbtdd0yna0ovcddg` (`user_id`),
-  CONSTRAINT `FK9tlvkxpqh4u6k6xmlcbdn9kfd` FOREIGN KEY (`pairing_id`) REFERENCES `pairing` (`pairing_id`),
-  CONSTRAINT `FKhoofvy93nvbtdd0yna0ovcddg` FOREIGN KEY (`user_id`) REFERENCES `users` (`user_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+    `like_id`    BIGINT    NOT NULL AUTO_INCREMENT COMMENT '좋아요 번호',
+    `pairing_id` BIGINT    NOT NULL COMMENT '조합 번호',
+    `user_id`    BIGINT    NOT NULL COMMENT '회원 번호',
+    `created_at` DATETIME  NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '좋아요 시간',
+    CONSTRAINT `PK_PAIRING_LIKE` PRIMARY KEY (`like_id`),
+    CONSTRAINT `uk_pairing_like_user` UNIQUE (`pairing_id`, `user_id`),
+    CONSTRAINT `fk_pairing_like_pairing` FOREIGN KEY (`pairing_id`) REFERENCES `pairing` (`pairing_id`),
+    CONSTRAINT `fk_pairing_like_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`user_id`)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '조합 좋아요';
 
+-- ---------------------------------------------------------------------
+-- 게시판
+-- ---------------------------------------------------------------------
 CREATE TABLE `post` (
-  `post_id` bigint NOT NULL AUTO_INCREMENT,
-  `created_at` datetime(6) NOT NULL,
-  `is_best` varchar(1) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `content` text COLLATE utf8mb4_unicode_ci NOT NULL,
-  `down_count` int NOT NULL,
-  `drink_name` varchar(50) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `food_name` varchar(50) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `guest_name` varchar(30) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `guest_password` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `title` varchar(200) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `up_count` int NOT NULL,
-  `updated_at` datetime(6) DEFAULT NULL,
-  `view_count` int NOT NULL,
-  `writer_ip` varchar(45) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `user_id` bigint DEFAULT NULL,
-  PRIMARY KEY (`post_id`),
-  KEY `idx_post_best` (`is_best`,`post_id`),
-  KEY `FK7ky67sgi7k0ayf22652f7763r` (`user_id`),
-  CONSTRAINT `FK7ky67sgi7k0ayf22652f7763r` FOREIGN KEY (`user_id`) REFERENCES `users` (`user_id`),
-  CONSTRAINT `post_chk_1` CHECK ((`is_best` in (_utf8mb4'N',_utf8mb4'Y')))
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+    `post_id`        BIGINT           NOT NULL AUTO_INCREMENT COMMENT '게시 글 번호',
+    `user_id`        BIGINT           NULL     COMMENT '작성자(비회원은 NULL)',
+    `guest_name`     VARCHAR(30)      NULL     COMMENT '비회원 닉네임',
+    `guest_password` VARCHAR(100)     NULL     COMMENT '비회원 비밀번호',
+    `title`          VARCHAR(200)     NOT NULL COMMENT '제목',
+    `content`        TEXT             NOT NULL COMMENT '내용',
+    `drink_name`     VARCHAR(50)      NULL     COMMENT '조합 태그-술',
+    `food_name`      VARCHAR(50)      NULL     COMMENT '조합 태그-안주',
+    `view_count`     INT              NOT NULL DEFAULT 0   COMMENT '조회수',
+    `up_count`       INT              NOT NULL DEFAULT 0   COMMENT '추천 수',
+    `down_count`     INT              NOT NULL DEFAULT 0   COMMENT '비추천 수',
+    `is_best`        ENUM('Y', 'N')   NOT NULL DEFAULT 'N' COMMENT '개념글 여부',
+    `writer_ip`      VARCHAR(45)      NULL     COMMENT '작성자 IP',
+    `created_at`     DATETIME         NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '작성 시간',
+    `updated_at`     DATETIME         NULL     COMMENT '수정 시간',
+    CONSTRAINT `PK_POST` PRIMARY KEY (`post_id`),
+    INDEX `idx_post_best` (`is_best`, `post_id`),
+    CONSTRAINT `fk_post_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`user_id`)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '조합 게시판 글';
+
+CREATE TABLE `comment` (
+    `comment_id` BIGINT    NOT NULL AUTO_INCREMENT COMMENT '댓글 번호',
+    `post_id`    BIGINT    NOT NULL COMMENT '게시 글 번호',
+    `user_id`    BIGINT    NOT NULL COMMENT '작성자',
+    `content`    TEXT      NOT NULL COMMENT '댓글 내용',
+    `created_at` DATETIME  NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '작성 시간',
+    CONSTRAINT `PK_COMMENT` PRIMARY KEY (`comment_id`),
+    INDEX `idx_comment_post` (`post_id`),
+    CONSTRAINT `fk_comment_post` FOREIGN KEY (`post_id`) REFERENCES `post` (`post_id`),
+    CONSTRAINT `fk_comment_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`user_id`)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '댓글';
 
 CREATE TABLE `post_vote` (
-  `vote_id` bigint NOT NULL AUTO_INCREMENT,
-  `created_at` datetime(6) NOT NULL,
-  `vote_type` enum('DOWN','UP') COLLATE utf8mb4_unicode_ci NOT NULL,
-  `post_id` bigint NOT NULL,
-  `user_id` bigint NOT NULL,
-  PRIMARY KEY (`vote_id`),
-  UNIQUE KEY `uk_post_vote_user` (`post_id`,`user_id`),
-  KEY `FKn3ge6nh343erc13e9t3gjwn1r` (`user_id`),
-  CONSTRAINT `FK8ph7fgq4u0fto1tjxjrv8108o` FOREIGN KEY (`post_id`) REFERENCES `post` (`post_id`),
-  CONSTRAINT `FKn3ge6nh343erc13e9t3gjwn1r` FOREIGN KEY (`user_id`) REFERENCES `users` (`user_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+    `vote_id`    BIGINT             NOT NULL AUTO_INCREMENT COMMENT '추천 번호',
+    `post_id`    BIGINT             NOT NULL COMMENT '게시 글 번호',
+    `user_id`    BIGINT             NOT NULL COMMENT '회원 번호',
+    `vote_type`  ENUM('UP', 'DOWN') NOT NULL COMMENT '추천/비추천',
+    `created_at` DATETIME           NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '추천 시간',
+    CONSTRAINT `PK_POST_VOTE` PRIMARY KEY (`vote_id`),
+    CONSTRAINT `uk_post_vote_user` UNIQUE (`post_id`, `user_id`),
+    CONSTRAINT `fk_post_vote_post` FOREIGN KEY (`post_id`) REFERENCES `post` (`post_id`),
+    CONSTRAINT `fk_post_vote_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`user_id`)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '게시 글 추천/비추천';
 
-CREATE TABLE `users` (
-  `user_id` bigint NOT NULL AUTO_INCREMENT,
-  `created_at` datetime(6) NOT NULL,
-  `email` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `login_id` varchar(30) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `nickname` varchar(30) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `password` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `role` enum('ADMIN','USER') COLLATE utf8mb4_unicode_ci NOT NULL,
-  `status` enum('ACTIVE','BANNED') COLLATE utf8mb4_unicode_ci NOT NULL,
-  PRIMARY KEY (`user_id`),
-  UNIQUE KEY `UKi3xs7wmfu2i3jt079uuetycit` (`login_id`),
-  UNIQUE KEY `UK2ty1xmrrgtn89xt7kyxx6ta7h` (`nickname`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+-- ---------------------------------------------------------------------
+-- 칵테일
+-- ---------------------------------------------------------------------
+CREATE TABLE `cocktail` (
+    `cocktail_id`  BIGINT         NOT NULL AUTO_INCREMENT COMMENT '칵테일 번호',
+    `name`         VARCHAR(100)   NOT NULL COMMENT '칵테일 이름',
+    `abv`          DECIMAL(4, 1)  NULL     COMMENT '도수',
+    `glass`        VARCHAR(50)    NULL     COMMENT '잔',
+    `instructions` TEXT           NOT NULL COMMENT '만드는 법',
+    `image_url`    VARCHAR(255)   NULL     COMMENT '이미지 경로',
+    `external_id`  VARCHAR(20)    NULL     COMMENT 'TheCocktailDB ID',
+    CONSTRAINT `PK_COCKTAIL` PRIMARY KEY (`cocktail_id`),
+    CONSTRAINT `uk_cocktail_external_id` UNIQUE (`external_id`)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '칵테일';
+
+CREATE TABLE `ingredient` (
+    `ingredient_id` BIGINT        NOT NULL AUTO_INCREMENT COMMENT '재료 번호',
+    `name`          VARCHAR(100)  NOT NULL COMMENT '재료 이름',
+    `type`          VARCHAR(30)   NULL     COMMENT '분류',
+    CONSTRAINT `PK_INGREDIENT` PRIMARY KEY (`ingredient_id`),
+    CONSTRAINT `uk_ingredient_name` UNIQUE (`name`)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '칵테일 재료';
+
+CREATE TABLE `cocktail_ingredient` (
+    `ci_id`         BIGINT       NOT NULL AUTO_INCREMENT COMMENT '연결 번호',
+    `cocktail_id`   BIGINT       NOT NULL COMMENT '칵테일 번호',
+    `ingredient_id` BIGINT       NOT NULL COMMENT '재료 번호',
+    `amount`        VARCHAR(50)  NULL     COMMENT '용량',
+    CONSTRAINT `PK_COCKTAIL_INGREDIENT` PRIMARY KEY (`ci_id`),
+    CONSTRAINT `uk_cocktail_ingredient` UNIQUE (`cocktail_id`, `ingredient_id`),
+    CONSTRAINT `fk_ci_cocktail` FOREIGN KEY (`cocktail_id`) REFERENCES `cocktail` (`cocktail_id`),
+    CONSTRAINT `fk_ci_ingredient` FOREIGN KEY (`ingredient_id`) REFERENCES `ingredient` (`ingredient_id`)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '칵테일-재료 연결';
 
 SET FOREIGN_KEY_CHECKS = 1;

@@ -63,7 +63,7 @@ public class Post extends BaseCreatedEntity {
     private int downCount;
 
     @Convert(converter = BooleanToYNConverter.class)
-    @Column(name = "is_best", nullable = false, length = 1)
+    @Column(name = "is_best", nullable = false, columnDefinition = "enum('Y','N')")   // DB 설계: ENUM('Y','N')
     private boolean best;
 
     @Column(name = "writer_ip", length = 45)
@@ -111,22 +111,8 @@ public class Post extends BaseCreatedEntity {
         this.foodName = foodName;
     }
 
-    // 아래 increaseView / voteUp / voteDown 은 엔티티 값을 바꾸는 방식이라 동시 요청 시 카운트가 유실될 수 있습니다.
-    // 서비스에서는 PostRepository 의 increaseViewCount / increaseUpCount / markBestIfReached 사용을 권장합니다.
-    public void increaseView() {
-        this.viewCount++;
-    }
-
-    public void voteUp() {
-        this.upCount++;
-        if (!best && upCount >= BEST_THRESHOLD) {
-            this.best = true;
-        }
-    }
-
-    public void voteDown() {
-        this.downCount++;
-    }
+    // 조회수·추천·비추천·개념글 등록은 동시 요청에도 값이 유실되지 않도록
+    // PostRepository 의 increaseViewCount / increaseUpCount / increaseDownCount / markBestIfReached 로 처리합니다.
 
     /** 관리자 - 개념글 해제 */
     public void unmarkBest() {
