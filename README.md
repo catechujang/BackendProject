@@ -168,6 +168,8 @@ python3 scripts/e2e_test.py       # 서버 실행 중에 실제 HTTP 로 주요 
 
 ## 8. 프론트 연동 메모
 
+> 자세한 내용은 [`docs/FRONTEND_GUIDE.md`](docs/FRONTEND_GUIDE.md)
+
 - 모든 응답: `{ success, data, error: { code, message } }` → 에러 코드 표: [`docs/ERROR_CODES.md`](docs/ERROR_CODES.md)
 - 로그인 응답의 `accessToken` 을 `Authorization: Bearer {토큰}` 헤더로 전송 (유효 1시간, 만료 시 401 → 다시 로그인)
 - 목록 API 페이지 번호는 **0부터**, `size` 최대 50. 응답: `content, page, size, totalElements, totalPages, last`
@@ -180,6 +182,7 @@ python3 scripts/e2e_test.py       # 서버 실행 중에 실제 HTTP 로 주요 
 
 | 문서 | 내용 |
 |---|---|
+| [`docs/FRONTEND_GUIDE.md`](docs/FRONTEND_GUIDE.md) | **프론트 연동 가이드** (토큰·응답 형식·화면별 주의점) |
 | [`docs/DECISIONS.md`](docs/DECISIONS.md) | 기획서에 없어 **임시로 정한 규칙** (회의에서 확인 필요) |
 | [`docs/TESTING.md`](docs/TESTING.md) | 테스트·AI 키·칵테일 적재·배포 점검 방법 |
 | [`docs/ERROR_CODES.md`](docs/ERROR_CODES.md) | 에러 코드 전체 목록 |
