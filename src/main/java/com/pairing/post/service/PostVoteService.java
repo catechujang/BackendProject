@@ -20,7 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
  * 게시 글 추천 / 비추천
  *  - 회원 1명은 글 하나에 추천·비추천 중 1번만 (변경·취소 불가)
  *  - 본인 글에는 추천·비추천 불가
- *  - 추천 수가 Post.BEST_THRESHOLD 이상이 되면 개념글 자동 등록
+ *  - 추천 수가 Post.BEST_THRESHOLD 에 도달하면 개념글 자동 등록
  */
 @Service
 @RequiredArgsConstructor
@@ -50,16 +50,16 @@ public class PostVoteService {
             throw new BusinessException(ErrorCode.ALREADY_VOTED);
         }
 
-        boolean becameBest = false;
         if (type == VoteType.UP) {
-            postRepository.increaseUpCount(postId);
-            becameBest = postRepository.markBestIfReached(postId, Post.BEST_THRESHOLD) == 1;
+            postRepository.increaseUpCountAndPromote(postId, Post.BEST_THRESHOLD);
         } else {
             postRepository.increaseDownCount(postId);
         }
 
         Post updated = postRepository.findById(postId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.POST_NOT_FOUND));
+        // 기준값에 정확히 도달한 추천은 한 번뿐이므로 동시 요청에서도 becameBest 는 한 명에게만 true
+        boolean becameBest = type == VoteType.UP && updated.isBest() && updated.getUpCount() == Post.BEST_THRESHOLD;
         return VoteResponse.of(updated, type, becameBest);
     }
 }

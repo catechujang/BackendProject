@@ -16,7 +16,7 @@
 | B3 | **본인 글에는 추천·비추천 불가** | 스스로 개념글 만들기 방지 | `PostVoteService` 의 `SELF_VOTE` | 🟡 |
 | B4 | 개념글 기준: **추천 수 10** (비추천은 반영 안 함) | 기획서 "기준 이상 추천" | `Post.BEST_THRESHOLD` | 🟡 |
 | B5 | 조회수는 새로고침할 때마다 증가 (중복 방지 없음) | 구현 단순화 | `PostService.getDetail` | 🟡 |
-| B6 | 관리자가 해제한 개념글은 이후 추천이 늘어도 **다시 자동 등록되지 않음** (관리자가 직접 다시 등록 가능) | 관리자 결정 존중 | `PostRepository.increaseUpCountAndPromote` | 🟡 |
+| B6 | 관리자가 해제한 개념글은 이후 추천이 늘어도 **다시 자동 등록되지 않음** (관리자가 직접 다시 등록 가능) | 관리자 결정 존중 | `PostRepository.increaseUpCountAndPromote` (추천 수가 기준값에 **도달하는 순간**에만 등록) | 🟡 |
 
 ## AI 페어링 (3~5단계)
 
@@ -57,3 +57,6 @@
 | M1 | 관리자는 **자기 자신의 권한 변경·정지 불가** | 마지막 관리자가 스스로 잠기는 사고 방지 | `AdminUserService` | 🟡 |
 | M2 | 다른 칵테일에서 쓰는 재료는 삭제 불가 (409) | 데이터 무결성 | `AdminCocktailService` | 🟡 |
 | M3 | 회원 탈퇴·회원 삭제 기능 없음 (정지로 대체) | 기획서에 없음, 글·댓글 처리 정책 필요 | - | 🟡 |
+| M4 | 관리자는 **조합(pairing)도 삭제** 가능 (좋아요 기록 함께 삭제) | 잘못된 AI 추천·스팸 USER 조합 정리 | `AdminContentService.deletePairing` | 🟡 |
+| M5 | 칵테일 수정 시 **재료 목록은 통째로 교체** (부분 수정 API 없음) | 관리자 화면 구현 단순화 | `AdminCocktailService.updateCocktail` | 🟡 |
+| M6 | 관리자 글·댓글 삭제는 기존 API(`DELETE /api/posts/{id}`, `/api/comments/{id}`)와 관리자 전용 API(`/api/admin/...`) **둘 다 지원** | 관리자 화면·게시판 화면 어디서든 삭제 | `AdminContentController` | 🟡 |

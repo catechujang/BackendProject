@@ -112,9 +112,14 @@ public class Post extends BaseCreatedEntity {
     }
 
     // 조회수·추천·비추천·개념글 등록은 동시 요청에도 값이 유실되지 않도록
-    // PostRepository 의 increaseViewCount / increaseUpCount / increaseDownCount / markBestIfReached 로 처리합니다.
+    // PostRepository 의 increaseViewCount / increaseUpCountAndPromote / increaseDownCount 로 처리합니다.
 
-    /** 관리자 - 개념글 해제 */
+    /** 관리자 - 개념글 직접 등록 */
+    public void markBest() {
+        this.best = true;
+    }
+
+    /** 관리자 - 개념글 해제 (이후 추천이 늘어도 다시 자동 등록되지 않음 - DECISIONS B6) */
     public void unmarkBest() {
         this.best = false;
     }

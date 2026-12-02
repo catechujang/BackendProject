@@ -39,4 +39,9 @@ public interface PairingLikeRepository extends JpaRepository<PairingLike, Long> 
             order by count(pl) desc, pl.pairing.id asc
             """)
     List<Object[]> countLikesSince(@Param("since") LocalDateTime since, Pageable pageable);
+
+    /** 관리자 - 조합 삭제 시 좋아요 먼저 삭제 */
+    @org.springframework.data.jpa.repository.Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("delete from PairingLike pl where pl.pairing.id = :pairingId")
+    void deleteAllByPairingId(@Param("pairingId") Long pairingId);
 }

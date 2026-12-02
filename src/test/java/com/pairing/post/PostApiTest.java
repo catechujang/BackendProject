@@ -211,8 +211,7 @@ class PostApiTest extends ApiTestSupport {
         void 개념글만_조회하고_개념글_안에서_검색한다() throws Exception {
             Long bestId = createMemberPost(member, "개념 조합");
             createMemberPost(member, "일반 조합");
-            for (int i = 0; i < Post.BEST_THRESHOLD; i++) postRepository.increaseUpCount(bestId);
-            postRepository.markBestIfReached(bestId, Post.BEST_THRESHOLD);
+            for (int i = 0; i < Post.BEST_THRESHOLD; i++) postRepository.increaseUpCountAndPromote(bestId, Post.BEST_THRESHOLD);
 
             mockMvc.perform(get("/api/posts").param("best", "true"))
                     .andExpect(jsonPath("$.data.content", hasSize(1)))

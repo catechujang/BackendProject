@@ -49,7 +49,7 @@ com.pairing
 ├── ai              Claude 연동, 샘플 응답, 호출 제한 ✅
 ├── post / comment  게시판, 추천·비추천, 댓글   ✅ 게시 글·댓글·추천
 ├── cocktail        칵테일, 재료, AI 안주 추천, TheCocktailDB 적재 ✅
-└── admin           (예정) 관리자 기능
+└── admin           관리자 (회원·게시판·조합·칵테일) ✅
 ```
 
 각 도메인은 `domain`(엔티티) / `repository` / `service` / `controller` / `dto` 로 나눕니다.
@@ -111,7 +111,12 @@ com.pairing
 | 재료 목록 | GET | `/api/ingredients?keyword=` | 전체 ✅ |
 | 칵테일 AI 안주 추천 | GET | `/api/cocktails/{id}/food-recommendations` | 전체 ✅ (AI 호출 제한 공유) |
 | TheCocktailDB 적재 | POST | `/api/admin/cocktails/import?letters=abc` | 관리자 ✅ |
-| 관리자 (회원·게시판·칵테일) | * | `/api/admin/**` | 관리자 |
+| 관리자 - 회원 목록 (검색·상태 필터) | GET | `/api/admin/users?keyword=&status=BANNED&page=0` | 관리자 ✅ |
+| 관리자 - 권한 변경 / 정지·해제 | PATCH | `/api/admin/users/{id}/role` (`{"role":"ADMIN"}`), `/api/admin/users/{id}/status` (`{"status":"BANNED"}`) | 관리자 ✅ |
+| 관리자 - 개념글 등록·해제 | PATCH | `/api/admin/posts/{id}/best` (`{"best":false}`) | 관리자 ✅ |
+| 관리자 - 글·댓글·조합 삭제 | DELETE | `/api/admin/posts/{id}`, `/api/admin/comments/{id}`, `/api/admin/pairings/{id}` | 관리자 ✅ |
+| 관리자 - 칵테일 등록·수정·삭제 | POST / PUT / DELETE | `/api/admin/cocktails`, `/api/admin/cocktails/{id}` | 관리자 ✅ |
+| 관리자 - 재료 등록·수정·삭제 | POST / PUT / DELETE | `/api/admin/ingredients`, `/api/admin/ingredients/{id}` | 관리자 ✅ |
 
 ## 5. 기획서 DB 설계에서 추가한 것
 
@@ -126,7 +131,7 @@ com.pairing
 - 추천·비추천 규칙: 회원 1명당 글 하나에 1번 (변경·취소 불가), 본인 글 불가. 응답에 최신 추천 수와 `becameBest`(이번에 개념글이 됐는지) 포함
 - 게시 글 상세 응답의 `myVote` (UP / DOWN / null) 로 이미 누른 버튼 표시
 - 카운트(조회수·추천·비추천·좋아요)는 동시 요청에도 값이 유실되지 않도록 DB 에서 직접 +1 하는 쿼리 제공
-  → `PostRepository.increaseViewCount / increaseUpCount / increaseDownCount / markBestIfReached`, `PairingRepository.increaseLikeCount`
+  → `PostRepository.increaseViewCount / increaseUpCountAndPromote / increaseDownCount`, `PairingRepository.increaseLikeCount`
 - 보유 재료 검색은 `CocktailRepository.findMakeable(ids)` 사용 (재료를 안 골랐을 때 SQL 오류 방지)
 - `updated_at` 은 글을 수정했을 때만 채워집니다 (처음 작성 시 null → "수정됨" 표시에 활용)
 - 서버 시간대는 `Asia/Seoul` 로 고정 (배포 서버가 UTC 여도 시간이 9시간 어긋나지 않음)
@@ -146,7 +151,7 @@ com.pairing
 | 4 | **AI 페어링 - 구현**: `AiPairingClient` 구현체(프롬프트·JSON 파싱·타임아웃), PairingService(DB 먼저 → 없으면 AI → 저장), 검색 API, 비회원 호출 제한(rate limit) | ✅ |
 | 5 | **좋아요·랭킹·메인**: 좋아요 등록/취소, 인기 조합 랭킹, 마이 페이지 좋아요한 조합, `/api/main` | ✅ |
 | 6 | **칵테일**: TheCocktailDB 초기 적재, 목록·상세·재료 목록, 보유 재료로 찾기, AI 안주 추천(+ 결과 저장 테이블) | ✅ |
-| 7 | **관리자**: 회원 목록·권한 변경·정지, 게시 글·댓글 삭제, 개념글 해제, 칵테일·재료 CRUD | ⬜ |
+| 7 | **관리자**: 회원 목록·권한 변경·정지, 게시 글·댓글 삭제, 개념글 해제, 칵테일·재료 CRUD | ✅ |
 | 8 | **마무리**: 프론트 연동 점검, 예외 케이스 보강, 배포(prod 프로필·schema.sql) | ⬜ |
 
 ## 7. 테스트

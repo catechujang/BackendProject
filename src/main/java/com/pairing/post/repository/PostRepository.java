@@ -59,16 +59,22 @@ public interface PostRepository extends JpaRepository<Post, Long> {
     @Query("update Post p set p.viewCount = p.viewCount + 1 where p.id = :id")
     void increaseViewCount(@Param("id") Long id);
 
+    /**
+     * 추천 +1, 그리고 이번 추천으로 추천 수가 정확히 기준값에 도달하면 개념글로 등록 (한 쿼리로 처리)
+     *  - "도달하는 순간"에만 등록하므로, 관리자가 해제한 개념글은 이후 추천이 늘어도 다시 자동 등록되지 않음 (DECISIONS B6)
+     *  - SET 의 is_best 를 up_count 보다 먼저 써야 MySQL·H2 모두 증가 전 값으로 계산됨
+     */
     @Modifying(flushAutomatically = true, clearAutomatically = true)
-    @Query("update Post p set p.upCount = p.upCount + 1 where p.id = :id")
-    void increaseUpCount(@Param("id") Long id);
+    @Query(value = """
+            update post
+               set is_best  = case when up_count + 1 = :threshold then 'Y' else is_best end,
+                   up_count = up_count + 1
+             where post_id = :id
+            """, nativeQuery = true)
+    void increaseUpCountAndPromote(@Param("id") Long id, @Param("threshold") int threshold);
 
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("update Post p set p.downCount = p.downCount + 1 where p.id = :id")
     void increaseDownCount(@Param("id") Long id);
 
-    /** 추천 수가 기준 이상이면 개념글로 등록. 반환값: 변경된 행 수 (1 이면 이번에 개념글이 됨) */
-    @Modifying(flushAutomatically = true, clearAutomatically = true)
-    @Query("update Post p set p.best = true where p.id = :id and p.best = false and p.upCount >= :threshold")
-    int markBestIfReached(@Param("id") Long id, @Param("threshold") int threshold);
 }
