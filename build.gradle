@@ -44,6 +44,9 @@ dependencies {
     // API 문서 (Swagger UI: /swagger-ui.html)
     implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:2.6.0'
 
+    // Claude API 공식 SDK (AI 페어링 추천)
+    implementation 'com.anthropic:anthropic-java:3.3.0'
+
     // 편의
     compileOnly 'org.projectlombok:lombok'
     annotationProcessor 'org.projectlombok:lombok'

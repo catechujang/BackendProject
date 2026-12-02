@@ -54,13 +54,13 @@ public class Pairing extends BaseCreatedEntity {
         this.likeCount = 0;
     }
 
-    // 동시에 좋아요가 몰리면 값이 꼬일 수 있으므로,
-    // 실제 구현에서는 PairingRepository 의 벌크 업데이트 쿼리(increaseLikeCount) 사용을 권장
-    public void increaseLike() {
-        this.likeCount++;
-    }
+    // 좋아요 수는 동시 요청에도 값이 유실되지 않도록
+    // PairingRepository 의 increaseLikeCount / decreaseLikeCount 로만 변경합니다.
 
-    public void decreaseLike() {
-        if (this.likeCount > 0) this.likeCount--;
+    /** 사용자 태그로 먼저 등록된 조합(이유 없음)에 AI 추천 이유를 채움 */
+    public void fillReasonIfEmpty(String reason) {
+        if (this.reason == null || this.reason.isBlank()) {
+            this.reason = reason;
+        }
     }
 }

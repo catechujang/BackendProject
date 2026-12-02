@@ -39,6 +39,7 @@ CREATE TABLE `drink` (
     `category`   VARCHAR(30)   NULL     COMMENT '주종',
     `abv`        DECIMAL(4, 1) NULL     COMMENT '도수',
     `created_at` DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '등록 시간',
+    `ai_searched_at` DATETIME   NULL     COMMENT 'AI 검색 시간 (NULL 이면 AI 검색 전) - 추가 컬럼',
     CONSTRAINT `PK_DRINK` PRIMARY KEY (`drink_id`),
     CONSTRAINT `uk_drink_name` UNIQUE (`name`)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '술';
@@ -48,6 +49,7 @@ CREATE TABLE `food` (
     `name`       VARCHAR(50)  NOT NULL COMMENT '음식 이름',
     `category`   VARCHAR(30)  NULL     COMMENT '분류',
     `created_at` DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '등록 시간',
+    `ai_searched_at` DATETIME   NULL     COMMENT 'AI 검색 시간 (NULL 이면 AI 검색 전) - 추가 컬럼',
     CONSTRAINT `PK_FOOD` PRIMARY KEY (`food_id`),
     CONSTRAINT `uk_food_name` UNIQUE (`name`)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '안주';
@@ -158,5 +160,18 @@ CREATE TABLE `cocktail_ingredient` (
     CONSTRAINT `fk_ci_cocktail` FOREIGN KEY (`cocktail_id`) REFERENCES `cocktail` (`cocktail_id`),
     CONSTRAINT `fk_ci_ingredient` FOREIGN KEY (`ingredient_id`) REFERENCES `ingredient` (`ingredient_id`)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '칵테일-재료 연결';
+
+-- 추가 테이블: 칵테일별 AI 안주 추천 결과 저장 (같은 칵테일은 AI 재호출 없이 응답)
+CREATE TABLE `cocktail_pairing` (
+    `cp_id`       BIGINT    NOT NULL AUTO_INCREMENT COMMENT '칵테일 추천 번호',
+    `cocktail_id` BIGINT    NOT NULL COMMENT '칵테일 번호',
+    `food_id`     BIGINT    NOT NULL COMMENT '음식 번호',
+    `reason`      TEXT      NULL     COMMENT '추천 이유',
+    `created_at`  DATETIME  NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '등록 시간',
+    CONSTRAINT `PK_COCKTAIL_PAIRING` PRIMARY KEY (`cp_id`),
+    CONSTRAINT `uk_cocktail_pairing` UNIQUE (`cocktail_id`, `food_id`),
+    CONSTRAINT `fk_cp_cocktail` FOREIGN KEY (`cocktail_id`) REFERENCES `cocktail` (`cocktail_id`),
+    CONSTRAINT `fk_cp_food` FOREIGN KEY (`food_id`) REFERENCES `food` (`food_id`)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '칵테일 AI 안주 추천';
 
 SET FOREIGN_KEY_CHECKS = 1;

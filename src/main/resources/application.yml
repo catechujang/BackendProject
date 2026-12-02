@@ -22,8 +22,12 @@ cors:
   allowed-origins: http://localhost:5173,http://localhost:3000
 
 ai:
-  provider: ${AI_PROVIDER:claude}        # claude | openai
-  api-key: ${AI_API_KEY:}
+  api-key: ${AI_API_KEY:}                # 비어 있으면 샘플 응답(StubAiPairingClient) 사용 → 키 없이도 개발 가능
+  model: ${AI_MODEL:claude-opus-5-5}
+  timeout-seconds: 30
+  max-results: 5                         # 한 번에 추천받을 개수
+  rate-per-hour: 30                      # AI 호출 제한 (회원은 회원별, 비회원은 IP별 1시간당). DB 캐시 응답은 제한 없음
+  refusal-fallback: true                 # 안전 정책 거절 시 서버 측 대체 모델로 재시도
 
 cocktail-db:
   base-url: https://www.thecocktaildb.com/api/json/v1/1
