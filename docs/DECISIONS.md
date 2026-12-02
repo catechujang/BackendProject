@@ -32,7 +32,9 @@
 | A8 | **USER 조합**: **회원**이 게시 글에 술·안주 태그를 **둘 다** 달면 `pairing(source=USER)` 으로 자동 등록 (비회원 글은 등록 안 함) | 기획서 "사용자가 발견한 조합 공유", 비회원 스팸 방지 | `PostService.create` → `PairingWriter.registerUserPairing` | 🟡 |
 | A9 | 같은 조합을 AI 가 나중에 추천하면 출처는 USER 로 유지하고 비어 있던 추천 이유만 채움 | 사용자가 먼저 발견한 조합 존중 | `PairingWriter` | 🟡 |
 | A10 | 안전 정책으로 응답이 거절되면 서버 측에서 다른 모델로 재시도 (`ai.refusal-fallback`) | Claude API 권장 설정 | `ClaudeAiPairingClient` | 🟡 |
-| A11 | 인기 랭킹: 전체 기간(좋아요 수) + 최근 7일(기간 내 좋아요 수) 두 가지 제공 | 메인 화면 활용도 | `PairingRankingService` | 🟡 |
+| A11 | 인기 랭킹: 전체 기간(좋아요 수) + 최근 7일(기간 내 좋아요 수) 두 가지 제공, 좋아요 0개 조합은 랭킹 제외 | 메인 화면 활용도 | `PairingQueryService` | 🟡 |
+| A12 | `/api/main` 구성: 인기 조합 10개(전체) + 이번 주 인기 10개 + 최신 개념글 5개 + 최신 글 5개 | 기획서에 메인 구성 상세 없음 | `main/MainController` | 🟡 |
+| A13 | 조합 좋아요는 **취소 가능** (게시 글 추천과 달리) | 기획서 "좋아요 등록/취소" | `PairingLikeService` | 🟡 |
 
 ## 칵테일 (6단계)
 
