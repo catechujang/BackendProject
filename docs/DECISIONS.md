@@ -60,3 +60,10 @@
 | M4 | 관리자는 **조합(pairing)도 삭제** 가능 (좋아요 기록 함께 삭제) | 잘못된 AI 추천·스팸 USER 조합 정리 | `AdminContentService.deletePairing` | 🟡 |
 | M5 | 칵테일 수정 시 **재료 목록은 통째로 교체** (부분 수정 API 없음) | 관리자 화면 구현 단순화 | `AdminCocktailService.updateCocktail` | 🟡 |
 | M6 | 관리자 글·댓글 삭제는 기존 API(`DELETE /api/posts/{id}`, `/api/comments/{id}`)와 관리자 전용 API(`/api/admin/...`) **둘 다 지원** | 관리자 화면·게시판 화면 어디서든 삭제 | `AdminContentController` | 🟡 |
+
+## 배포 (8단계)
+
+| # | 결정 | 이유 | 바꿀 때 수정할 곳 | 상태 |
+|---|---|---|---|---|
+| D1 | 운영 첫 관리자는 **회원가입 후 DB 에서 role 을 ADMIN 으로 변경** (관리자 가입 API 없음) | 관리자 가입 API 는 보안 위험 | `docs/TESTING.md` 6번 | 🟡 |
+| D2 | AI 호출 제한·조회 기록은 **서버 메모리** 기준 (서버 1대 가정) | 별도 저장소(Redis) 없이 시작 | 서버를 여러 대로 늘리면 `AiRateLimiter` 를 Redis 로 | 🟡 |

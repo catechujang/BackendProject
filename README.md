@@ -152,13 +152,35 @@ com.pairing
 | 5 | **좋아요·랭킹·메인**: 좋아요 등록/취소, 인기 조합 랭킹, 마이 페이지 좋아요한 조합, `/api/main` | ✅ |
 | 6 | **칵테일**: TheCocktailDB 초기 적재, 목록·상세·재료 목록, 보유 재료로 찾기, AI 안주 추천(+ 결과 저장 테이블) | ✅ |
 | 7 | **관리자**: 회원 목록·권한 변경·정지, 게시 글·댓글 삭제, 개념글 해제, 칵테일·재료 CRUD | ✅ |
-| 8 | **마무리**: 프론트 연동 점검, 예외 케이스 보강, 배포(prod 프로필·schema.sql) | ⬜ |
+| 8 | **마무리**: 프론트 연동 문서([에러 코드](docs/ERROR_CODES.md)), E2E 점검 스크립트, prod 프로필·schema.sql 검증 | ✅ |
 
 ## 7. 테스트
 
+자세한 방법은 [`docs/TESTING.md`](docs/TESTING.md)
+
 ```bash
-./gradlew test      # MySQL 없이 H2 메모리 DB 로 실행 (src/test/resources/application-test.yml)
+./gradlew test                    # 자동 테스트 89개 - MySQL 없이 H2 메모리 DB, AI 는 가짜로 대체
+python3 scripts/e2e_test.py       # 서버 실행 중에 실제 HTTP 로 주요 기능 46개 점검
 ```
 
 - API 통합 테스트는 `support/ApiTestSupport` 를 상속 → `mockMvc`, `createUser()`, `bearer(user)` 사용
 - 테스트 클래스·중첩 클래스 이름은 영문 (한글은 OS 에 따라 컴파일 오류) / 메서드 이름은 한글 가능
+
+## 8. 프론트 연동 메모
+
+- 모든 응답: `{ success, data, error: { code, message } }` → 에러 코드 표: [`docs/ERROR_CODES.md`](docs/ERROR_CODES.md)
+- 로그인 응답의 `accessToken` 을 `Authorization: Bearer {토큰}` 헤더로 전송 (유효 1시간, 만료 시 401 → 다시 로그인)
+- 목록 API 페이지 번호는 **0부터**, `size` 최대 50. 응답: `content, page, size, totalElements, totalPages, last`
+- 로그인하지 않아도 되는 화면에서도 토큰이 있으면 보내 주세요 → `liked`(좋아요 여부), `mine`(내 글), `myVote` 가 채워짐
+- AI 검색은 처음 검색하는 이름이면 **수 초** 걸림 → 로딩 표시. `fromCache: true` 면 저장된 결과
+- `sample: true` 면 서버에 AI 키가 없어 샘플 데이터 (개발용)
+- CORS 허용 주소: `application.yml` 의 `cors.allowed-origins` (기본 localhost:5173, 3000). 배포 시 프론트 주소 추가
+
+## 9. 문서
+
+| 문서 | 내용 |
+|---|---|
+| [`docs/DECISIONS.md`](docs/DECISIONS.md) | 기획서에 없어 **임시로 정한 규칙** (회의에서 확인 필요) |
+| [`docs/TESTING.md`](docs/TESTING.md) | 테스트·AI 키·칵테일 적재·배포 점검 방법 |
+| [`docs/ERROR_CODES.md`](docs/ERROR_CODES.md) | 에러 코드 전체 목록 |
+| Swagger (로컬 실행 중) | http://localhost:8080/swagger-ui.html - 모든 API 요청·응답 형식 |
