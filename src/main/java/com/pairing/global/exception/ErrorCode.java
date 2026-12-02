@@ -34,6 +34,9 @@ public enum ErrorCode {
     AI_API_ERROR(HttpStatus.BAD_GATEWAY, "A001", "AI 추천 서버 호출에 실패했습니다."),
     PAIRING_NOT_FOUND(HttpStatus.NOT_FOUND, "A002", "조합을 찾을 수 없습니다."),
     ALREADY_LIKED(HttpStatus.CONFLICT, "A003", "이미 좋아요한 조합입니다."),
+    INVALID_PAIRING_QUERY(HttpStatus.BAD_REQUEST, "A004", "술 또는 안주 이름을 확인해 주세요. (한글·영문·숫자 30자 이하)"),
+    PAIRING_QUERY_REQUIRED(HttpStatus.BAD_REQUEST, "A005", "drink 또는 food 중 하나만 입력해 주세요."),
+    NOT_LIKED(HttpStatus.NOT_FOUND, "A006", "좋아요하지 않은 조합입니다."),
 
     // 게시판
     POST_NOT_FOUND(HttpStatus.NOT_FOUND, "P001", "게시 글을 찾을 수 없습니다."),

@@ -20,6 +20,11 @@ public interface AiPairingClient {
     /** 칵테일 → 어울리는 안주 (재료를 함께 넘겨 정확도를 높임) */
     Recommendations recommendFoodsForCocktail(String cocktailName, List<String> ingredientNames);
 
+    /** 샘플 응답 클라이언트인지 (true 면 결과를 "AI 검색 완료"로 표시하지 않음) */
+    default boolean isSample() {
+        return false;
+    }
+
     /**
      * @param subjectCategory 검색한 술/안주 자체의 분류 (예: 소주 → "소주", 삼겹살 → "고기"). 칵테일 추천이면 null 가능
      * @param items           추천 목록 (입력이 술/안주가 아니면 빈 목록)

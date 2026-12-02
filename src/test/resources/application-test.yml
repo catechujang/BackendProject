@@ -16,4 +16,5 @@ jwt:
   secret: test-secret-key-for-junit-0123456789-abcdefghij
 
 ai:
-  api-key: test
+  api-key: ""                 # 키 없음 → 샘플 클라이언트 (테스트에서 실제 AI 호출 없음)
+  rate-per-hour: 1000

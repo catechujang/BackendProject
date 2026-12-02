@@ -5,6 +5,7 @@ import com.pairing.global.common.PageResponse;
 import com.pairing.global.exception.BusinessException;
 import com.pairing.global.exception.ErrorCode;
 import com.pairing.global.security.LoginUser;
+import com.pairing.pairing.service.PairingWriter;
 import com.pairing.post.domain.Post;
 import com.pairing.post.domain.VoteType;
 import com.pairing.post.dto.PostCreateRequest;
@@ -53,6 +54,7 @@ public class PostService {
     private final CommentRepository commentRepository;
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final PairingWriter pairingWriter;
 
     // ===== 작성 / 수정 / 삭제 =====
 
@@ -67,6 +69,10 @@ public class PostService {
             User user = userRepository.findById(loginUser.userId())
                     .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND));
             post = Post.ofMember(user, title, req.content(), drinkName, foodName, writerIp);
+            // 회원이 술·안주 태그를 둘 다 달면 사용자 조합(USER)으로 등록 (docs/DECISIONS.md A8)
+            if (drinkName != null && foodName != null) {
+                pairingWriter.registerUserPairing(drinkName, foodName);
+            }
         } else {
             String guestName = blankToNull(req.guestName());
             if (guestName == null || !StringUtils.hasText(req.guestPassword())) {

@@ -44,8 +44,8 @@ com.pairing
 ├── auth            회원가입, 로그인              ✅ 구현됨
 ├── user            User 엔티티, 마이 페이지       ✅ 내 정보 조회
 ├── drink / food    술, 안주 엔티티
-├── pairing         조합, 좋아요, 랭킹
-├── ai              AI 추천 클라이언트 인터페이스
+├── pairing         조합, 좋아요, 랭킹             ✅ AI 검색
+├── ai              Claude 연동, 샘플 응답, 호출 제한 ✅
 ├── post / comment  게시판, 추천·비추천, 댓글   ✅ 게시 글·댓글·추천
 ├── cocktail        칵테일, 재료, 칵테일-재료
 └── admin           (예정) 관리자 기능
@@ -93,7 +93,7 @@ com.pairing
 | 내 정보 | GET | `/api/users/me` | 회원 ✅ |
 | 내가 쓴 글 | GET | `/api/users/me/posts?page=0&size=20` | 회원 ✅ |
 | 좋아요한 조합 | GET | `/api/users/me/likes` | 회원 |
-| AI 페어링 검색 | GET | `/api/pairings/search?drink=소주` 또는 `?food=삼겹살` | 전체 |
+| AI 페어링 검색 | GET | `/api/pairings/search?drink=소주` 또는 `?food=삼겹살` | 전체 ✅ (AI 호출은 1시간 30회 제한) |
 | 인기 조합 랭킹 | GET | `/api/pairings/ranking?size=10` | 전체 |
 | 조합 좋아요 / 취소 | POST / DELETE | `/api/pairings/{id}/likes` | 회원 |
 | 메인 (인기 조합 + 개념글 미리보기) | GET | `/api/main` | 전체 |
@@ -140,7 +140,7 @@ com.pairing
 | 1 | **게시판 - 게시 글**: 회원/비회원 작성·수정·삭제, 비회원 비밀번호 확인, 목록·개념글·검색, 상세(조회수), 마이 페이지 내가 쓴 글 | ✅ |
 | 2 | **게시판 - 댓글·추천**: 댓글 목록·작성·삭제, 추천·비추천(1인 1회), 개념글 자동 등록 | ✅ |
 | 3 | **AI 페어링 - 결정 사항**: 캐시 기준(`ai_searched_at`), 이름 정규화, USER 조합, AI 제공사(Claude) → [`docs/DECISIONS.md`](docs/DECISIONS.md) | ✅ |
-| 4 | **AI 페어링 - 구현**: `AiPairingClient` 구현체(프롬프트·JSON 파싱·타임아웃), PairingService(DB 먼저 → 없으면 AI → 저장), 검색 API, 비회원 호출 제한(rate limit) | ⬜ |
+| 4 | **AI 페어링 - 구현**: `AiPairingClient` 구현체(프롬프트·JSON 파싱·타임아웃), PairingService(DB 먼저 → 없으면 AI → 저장), 검색 API, 비회원 호출 제한(rate limit) | ✅ |
 | 5 | **좋아요·랭킹·메인**: 좋아요 등록/취소, 인기 조합 랭킹, 마이 페이지 좋아요한 조합, `/api/main` | ⬜ |
 | 6 | **칵테일**: TheCocktailDB 초기 적재, 목록·상세·재료 목록, 보유 재료로 찾기, AI 안주 추천(+ 결과 저장 테이블) | ⬜ |
 | 7 | **관리자**: 회원 목록·권한 변경·정지, 게시 글·댓글 삭제, 개념글 해제, 칵테일·재료 CRUD | ⬜ |
