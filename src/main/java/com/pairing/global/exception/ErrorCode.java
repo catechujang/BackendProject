@@ -53,7 +53,9 @@ public enum ErrorCode {
 
     // 칵테일
     COCKTAIL_NOT_FOUND(HttpStatus.NOT_FOUND, "K001", "칵테일을 찾을 수 없습니다."),
-    INGREDIENT_NOT_FOUND(HttpStatus.NOT_FOUND, "K002", "재료를 찾을 수 없습니다.");
+    INGREDIENT_NOT_FOUND(HttpStatus.NOT_FOUND, "K002", "재료를 찾을 수 없습니다."),
+    TOO_MANY_INGREDIENTS(HttpStatus.BAD_REQUEST, "K003", "재료는 최대 50개까지 선택할 수 있습니다."),
+    COCKTAIL_DB_ERROR(HttpStatus.BAD_GATEWAY, "K004", "TheCocktailDB 호출에 실패했습니다.");
 
     private final HttpStatus status;
     private final String code;

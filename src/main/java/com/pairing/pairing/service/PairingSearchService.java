@@ -124,7 +124,7 @@ public class PairingSearchService {
     /**
      * AI 응답 정리: 이름 정규화, 규칙에 안 맞는 이름·검색어와 같은 이름·중복 제거, 이유 길이 제한
      */
-    static List<Recommendation> clean(List<Recommendation> items, String keyword) {
+    public static List<Recommendation> clean(List<Recommendation> items, String keyword) {
         if (items == null) {
             return List.of();
         }

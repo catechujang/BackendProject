@@ -13,7 +13,9 @@ import java.util.Optional;
 
 public interface CocktailRepository extends JpaRepository<Cocktail, Long> {
 
-    Page<Cocktail> findByNameContaining(String keyword, Pageable pageable);
+    Page<Cocktail> findByNameContainingIgnoreCase(String keyword, Pageable pageable);
+
+    Page<Cocktail> findAllBy(Pageable pageable);
 
     /** 상세 - 재료까지 한 번에 */
     @Query("""
@@ -50,4 +52,8 @@ public interface CocktailRepository extends JpaRepository<Cocktail, Long> {
     }
 
     boolean existsByExternalId(String externalId);
+
+    /** 재료 삭제 가능 여부 확인용 */
+    @Query("select count(ci) > 0 from CocktailIngredient ci where ci.ingredient.id = :ingredientId")
+    boolean isIngredientUsed(@Param("ingredientId") Long ingredientId);
 }
