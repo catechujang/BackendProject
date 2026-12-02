@@ -46,7 +46,7 @@ com.pairing
 ├── drink / food    술, 안주 엔티티
 ├── pairing         조합, 좋아요, 랭킹
 ├── ai              AI 추천 클라이언트 인터페이스
-├── post / comment  게시판, 추천·비추천, 댓글   ✅ 게시 글 CRUD·검색
+├── post / comment  게시판, 추천·비추천, 댓글   ✅ 게시 글·댓글·추천
 ├── cocktail        칵테일, 재료, 칵테일-재료
 └── admin           (예정) 관리자 기능
 ```
@@ -101,9 +101,9 @@ com.pairing
 | 게시 글 상세 (조회수 +1) | GET | `/api/posts/{id}` | 전체 ✅ |
 | 게시 글 작성 / 수정 / 삭제 | POST / PUT / DELETE | `/api/posts`, `/api/posts/{id}` | 전체 (비회원은 비밀번호, 관리자는 모든 글 삭제) ✅ |
 | 비회원 글 비밀번호 확인 | POST | `/api/posts/{id}/verify-password` | 전체 ✅ |
-| 댓글 목록 / 작성 | GET / POST | `/api/posts/{id}/comments` | 목록 전체, 작성 회원 |
-| 댓글 삭제 | DELETE | `/api/comments/{id}` | 회원 |
-| 추천 / 비추천 | POST | `/api/posts/{id}/votes` (`{"type":"UP"}`) | 회원 |
+| 댓글 목록 / 작성 | GET / POST | `/api/posts/{id}/comments` | 목록 전체, 작성 회원 ✅ |
+| 댓글 삭제 (본인·관리자) | DELETE | `/api/comments/{id}` | 회원 ✅ |
+| 추천 / 비추천 (1인 1회, 본인 글 불가) | POST | `/api/posts/{id}/votes` (`{"type":"UP"}`) | 회원 ✅ |
 | 칵테일 목록 / 상세 | GET | `/api/cocktails`, `/api/cocktails/{id}` | 전체 |
 | 보유 재료로 칵테일 찾기 | GET | `/api/cocktails/makeable?ingredientIds=1,2,3` | 전체 |
 | 재료 목록 | GET | `/api/ingredients` | 전체 |
@@ -112,10 +112,16 @@ com.pairing
 
 ## 5. 기획서 DB 설계에서 추가한 것
 
+- 테이블 정의는 `src/main/resources/db/schema.sql` (팀 ERD SQL 의 컬럼·타입·DEFAULT·COMMENT 기준)
+  - 로컬 DB 를 이전 버전으로 이미 만들었다면 `is_best` 타입이 다를 수 있으므로 DB 를 지우고 다시 실행하세요:
+    `docker compose down -v && docker compose up -d`
+
 - 유니크 제약: `pairing(drink_id, food_id)`, `pairing_like(pairing_id, user_id)`, `post_vote(post_id, user_id)`, `cocktail_ingredient(cocktail_id, ingredient_id)`, `cocktail.external_id`
   → 중복 좋아요·중복 추천, 같은 조합 중복 저장을 DB 차원에서도 막습니다.
 - 인덱스: `post(is_best, post_id)` 개념글 목록, `comment(post_id)`
 - 개념글 기준: `Post.BEST_THRESHOLD = 10` (추천 수 10 이상이면 자동 등록, 팀에서 조정)
+- 추천·비추천 규칙: 회원 1명당 글 하나에 1번 (변경·취소 불가), 본인 글 불가. 응답에 최신 추천 수와 `becameBest`(이번에 개념글이 됐는지) 포함
+- 게시 글 상세 응답의 `myVote` (UP / DOWN / null) 로 이미 누른 버튼 표시
 - 카운트(조회수·추천·비추천·좋아요)는 동시 요청에도 값이 유실되지 않도록 DB 에서 직접 +1 하는 쿼리 제공
   → `PostRepository.increaseViewCount / increaseUpCount / increaseDownCount / markBestIfReached`, `PairingRepository.increaseLikeCount`
 - 보유 재료 검색은 `CocktailRepository.findMakeable(ids)` 사용 (재료를 안 골랐을 때 SQL 오류 방지)
@@ -130,7 +136,7 @@ com.pairing
 |---|---|---|
 | 0 | 기반 세팅 (인증·권한·공통 응답/예외·엔티티·설정) | ✅ |
 | 1 | **게시판 - 게시 글**: 회원/비회원 작성·수정·삭제, 비회원 비밀번호 확인, 목록·개념글·검색, 상세(조회수), 마이 페이지 내가 쓴 글 | ✅ |
-| 2 | **게시판 - 댓글·추천**: 댓글 목록·작성·삭제, 추천·비추천(1인 1회), 개념글 자동 등록 | ⬜ |
+| 2 | **게시판 - 댓글·추천**: 댓글 목록·작성·삭제, 추천·비추천(1인 1회), 개념글 자동 등록 | ✅ |
 | 3 | **AI 페어링 - 결정 사항**: 캐시 적중 기준(`drink/food.ai_searched_at` 추가 여부), 이름 정규화 규칙, USER 조합 생성 방식, AI 제공사(Claude/OpenAI) | ⬜ |
 | 4 | **AI 페어링 - 구현**: `AiPairingClient` 구현체(프롬프트·JSON 파싱·타임아웃), PairingService(DB 먼저 → 없으면 AI → 저장), 검색 API, 비회원 호출 제한(rate limit) | ⬜ |
 | 5 | **좋아요·랭킹·메인**: 좋아요 등록/취소, 인기 조합 랭킹, 마이 페이지 좋아요한 조합, `/api/main` | ⬜ |

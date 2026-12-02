@@ -6,6 +6,7 @@ import com.pairing.global.exception.BusinessException;
 import com.pairing.global.exception.ErrorCode;
 import com.pairing.global.security.LoginUser;
 import com.pairing.post.domain.Post;
+import com.pairing.post.domain.VoteType;
 import com.pairing.post.dto.PostCreateRequest;
 import com.pairing.post.dto.PostDetailResponse;
 import com.pairing.post.dto.PostListResponse;
@@ -118,7 +119,9 @@ public class PostService {
         postRepository.increaseViewCount(postId);
         Post post = postRepository.findWithUserById(postId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.POST_NOT_FOUND));
-        return PostDetailResponse.of(post, loginUser == null ? null : loginUser.userId());
+        Long viewerId = loginUser == null ? null : loginUser.userId();
+        VoteType myVote = viewerId == null ? null : postVoteRepository.findVoteType(postId, viewerId);
+        return PostDetailResponse.of(post, viewerId, myVote);
     }
 
     /**

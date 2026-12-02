@@ -44,6 +44,8 @@ public enum ErrorCode {
     GUEST_INFO_REQUIRED(HttpStatus.BAD_REQUEST, "P006", "비회원은 닉네임과 비밀번호를 입력해야 합니다."),
     GUEST_NAME_TAKEN(HttpStatus.CONFLICT, "P007", "회원이 사용 중인 닉네임은 비회원 닉네임으로 쓸 수 없습니다."),
     INVALID_SEARCH_TYPE(HttpStatus.BAD_REQUEST, "P008", "검색 조건은 title, content, writer 중 하나여야 합니다."),
+    SELF_VOTE(HttpStatus.BAD_REQUEST, "P009", "본인 글은 추천/비추천할 수 없습니다."),
+    NOT_COMMENT_WRITER(HttpStatus.FORBIDDEN, "P010", "작성자만 댓글을 삭제할 수 있습니다."),
 
     // 칵테일
     COCKTAIL_NOT_FOUND(HttpStatus.NOT_FOUND, "K001", "칵테일을 찾을 수 없습니다."),

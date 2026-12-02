@@ -8,7 +8,10 @@ import com.pairing.post.dto.PostCreateRequest;
 import com.pairing.post.dto.PostDetailResponse;
 import com.pairing.post.dto.PostListResponse;
 import com.pairing.post.dto.PostUpdateRequest;
+import com.pairing.post.dto.VoteRequest;
+import com.pairing.post.dto.VoteResponse;
 import com.pairing.post.service.PostService;
+import com.pairing.post.service.PostVoteService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -31,6 +34,7 @@ import org.springframework.web.bind.annotation.*;
 public class PostController {
 
     private final PostService postService;
+    private final PostVoteService postVoteService;
 
     @Operation(summary = "게시 글 목록 / 개념글 / 검색",
             description = "keyword 가 없으면 전체 목록. best=true 면 개념글만. 최신순, size 최대 50")
@@ -88,5 +92,15 @@ public class PostController {
                                             @RequestBody GuestPasswordRequest request) {
         postService.verifyGuestPassword(postId, request.guestPassword());
         return ApiResponse.ok();
+    }
+
+    @Operation(summary = "추천 / 비추천 (회원)",
+            description = "body: {\"type\":\"UP\"} 또는 {\"type\":\"DOWN\"}. 1인 1회, 본인 글 불가. "
+                    + "추천 " + com.pairing.post.domain.Post.BEST_THRESHOLD + "개 이상이면 개념글 자동 등록")
+    @PostMapping("/{postId}/votes")
+    public ApiResponse<VoteResponse> vote(@PathVariable Long postId,
+                                          @Valid @RequestBody VoteRequest request,
+                                          @AuthenticationPrincipal LoginUser loginUser) {
+        return ApiResponse.ok(postVoteService.vote(postId, request.type(), loginUser));
     }
 }
